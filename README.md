@@ -47,6 +47,16 @@ iverilog -g2012 -Wall -o sim_fifo.vvp rtl/async_fifo.v tb/async_fifo_tb.sv && vv
 ## 10. Actual Results
 - **Verilator Lint:** 0 warnings/errors.
 - **Simulation:** `ALL ASYNC FIFO CDC TESTS PASSED (240 cross-domain transfers verified)`.
+  
+## Simulation Waveforms
+
+![Asynchronous FIFO Dual-Clock Write and Read Waveform](docs/waveforms/async_fifo_write_read.png)
+
+*Captured from genuine Icarus Verilog simulation (`async_fifo_tb.vcd`, `120.0–340.0 ns` window):*
+- **Asynchronous Clocks:** Independent `wclk` (`10 ns` period, 100 MHz) and `rclk` (`18 ns` period, ~55.5 MHz) domains operating concurrently.
+- **Write Domain (`wclk`):** `wr_en` pulses push `0xA5, 0xA4, 0xA7, 0xA6, 0xA1, 0xA0, 0xA3, 0xA2, 0xAD, 0xAC` onto `wdata[7:0]`.
+- **Read Domain (`rclk`) & CDC Sync:** After 2-FF Gray-pointer synchronization latency, `rempty` deasserts (`~188 ns`) and `rd_en` pops `0xA5, 0xA4, 0xA7, 0xA6, 0xA1, 0xA0` on `rdata[7:0]` in exact FIFO order.
+
 
 ## 11. Known Limitations
 - **Metastability Limitation:** Behavioral RTL simulation verifies functional pointer synchronization and data ordering across asynchronous clock ratios, **but cannot verify physical metastability or MTBF**. Physical CDC signoff requires static CDC structural analysis and library flip-flop setup/hold characterization.
