@@ -2,12 +2,12 @@ name: Async FIFO CDC CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, gen-waveforms]
   pull_request:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify:
@@ -22,3 +22,19 @@ jobs:
         run: |
           iverilog -g2012 -Wall -o sim_fifo.vvp rtl/async_fifo.v tb/async_fifo_tb.sv
           vvp sim_fifo.vvp
+      - name: Render Genuine VCD Waveform
+        run: |
+          python3 -m pip install --quiet vcdvcd matplotlib
+          python3 scripts/render_waveform.py async_fifo_tb.vcd docs/waveforms/async_fifo_write_read.png
+      - name: Upload Waveform Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: async-fifo-waveform
+          path: docs/waveforms/async_fifo_write_read.png
+      - name: Commit Waveform to Branch
+        if: github.ref_name == 'gen-waveforms' && !contains(github.event.head_commit.message, '[skip ci]')
+        run: |
+          git config user.name "R Rahul"
+          git config user.email "rahul-6266@users.noreply.github.com"
+          git add docs/waveforms/async_fifo_write_read.png
+          git diff --staged --quiet || (git commit -m "Add genuine Async FIFO CDC simulation waveform [skip ci]" && git push)
